@@ -1,0 +1,14 @@
+name: Build and Push Image
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    uses: statisticsnorway/dapla-composer-build-scripts/.github/workflows/build-image.yaml@main
+    permissions:
+      contents: read
+      id-token: write
+    with:
+      team_name: tip-tutorials
+      dockerfile: Dockerfile
