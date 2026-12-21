@@ -1,0 +1,17 @@
+.git
+.github
+.agents
+.venv
+.poetry
+.env
+.env.*
+.pytest_cache
+.mypy_cache
+.ruff_cache
+**/__pycache__
+**/*.pyc
+**/.ipynb_checkpoints
+**/*.ipynb
+tests
+experimental
+docs

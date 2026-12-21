@@ -1,10 +1,6 @@
-ARG PYTHON_VERSION=3.14
-ARG UV_VERSION=0.13.10
-ARG POETRY_VERSION=2.2
+ARG POETRY_VERSION=2.4.1
 
-# Update each tag and digest together when upgrading base images.
-FROM ghcr.io/astral-sh/uv:${UV_VERSION}@sha256:a3ea1357342c1a4bf9a0c53a3deb1b55379aefa037338d8113d5771efa01774f AS uv
-FROM python:${PYTHON_VERSION}-slim@sha256:38252129834048ebaf378a26f982717f92dc6328708291e8638eb3d9c5940e58
+FROM python:3.14-slim@sha256:38252129834048ebaf378a26f982717f92dc6328708291e8638eb3d9c5940e58
 
 ARG POETRY_VERSION
 
@@ -17,30 +13,24 @@ ENV PYTHONUNBUFFERED=1 \
 
 ENV PATH="/app/.venv/bin:${PATH}"
 
+RUN groupadd --system --gid 1000 appgroup && \
+    useradd --system --uid 1000 --gid appgroup --create-home --home-dir /home/appuser appuser && \
+    mkdir /app && chown appuser:appgroup /app
+
 WORKDIR /app
 
-# UV binary
-COPY --from=uv /uv /usr/local/bin/uv
+COPY --chown=appuser:appgroup pyproject.toml poetry.lock README.md ./
 
-# Dependency files
-COPY pyproject.toml ./
-COPY *.lock ./
-COPY README.md* ./
+USER appuser
 
-# Application code. The wildcard makes config/ optional.
-COPY src ./src
-COPY confi[g] ./config/
+ENV PATH="/home/appuser/.local/bin:${PATH}"
+RUN pip install --user --no-cache-dir "poetry==${POETRY_VERSION}" && \
+    poetry install --only main --no-root
 
-# Install dependencies
-RUN if [ -f uv.lock ]; then \
-        uv sync --frozen --no-dev; \
-    elif [ -f poetry.lock ]; then \
-        pip install --no-cache-dir "poetry>=${POETRY_VERSION}" && \
-        poetry install --only main && \
-        rm -rf "${POETRY_CACHE_DIR}"; \
-    else \
-        echo "Repository must contain either uv.lock or poetry.lock" >&2; \
-        exit 1; \
-    fi
+COPY --chown=appuser:appgroup src ./src
+COPY --chown=appuser:appgroup confi[g] ./config/
+
+RUN poetry install --only main && \
+    rm -rf "${POETRY_CACHE_DIR}"
 
 CMD ["python"]
