@@ -294,3 +294,6 @@ data/
 
 # Qodo
 .qodo
+
+# Marimo
+__marimo__/
